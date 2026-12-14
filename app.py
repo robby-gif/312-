@@ -4,6 +4,7 @@ One small Flask app. Postgres when DATABASE_URL is set (Render), SQLite otherwis
 """
 import hashlib
 import hmac
+import json
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -19,6 +20,7 @@ PLAYERS = [p.strip() for p in os.environ.get(
 CATEGORIES = {
     "character": "My character",
     "story": "Scenario",
+    "event": "Event",
     "quest": "Side quest",
     "npc": "Other character",
     "place": "Room or map",
@@ -88,6 +90,7 @@ def init_db():
         id {pk}, author TEXT NOT NULL, category TEXT NOT NULL,
         title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '',
         chapter TEXT NOT NULL DEFAULT 'any',
+        choices TEXT NOT NULL DEFAULT '[]',
         status TEXT NOT NULL DEFAULT 'new', created TEXT NOT NULL)""")
     run(f"""CREATE TABLE IF NOT EXISTS photos (
         id {pk}, idea_id INTEGER NOT NULL, author TEXT NOT NULL,
@@ -156,6 +159,23 @@ def sniff(data):
     return None
 
 
+def clean_choices(raw):
+    """Event choices arrive as JSON: [{"do": "...", "then": "..."}]. Keep the filled-in ones."""
+    try:
+        items = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    out = []
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            continue
+        do = str(it.get("do") or "").strip()[:200]
+        then = str(it.get("then") or "").strip()[:600]
+        if do:
+            out.append({"do": do, "then": then})
+    return out[:6]
+
+
 def save_photos(idea_id, author, files):
     saved = 0
     for f in files[:MAX_PHOTOS_PER_POST]:
@@ -174,7 +194,7 @@ def save_photos(idea_id, author, files):
 
 
 def all_ideas():
-    ideas = run("SELECT id, author, category, title, body, status, created, chapter "
+    ideas = run("SELECT id, author, category, title, body, status, created, chapter, choices "
                 "FROM ideas ORDER BY id DESC", fetch="all")
     photos = run("SELECT id, idea_id, author FROM photos ORDER BY id", fetch="all")
     votes = run("SELECT idea_id, voter FROM votes ORDER BY voter", fetch="all")
@@ -184,9 +204,9 @@ def all_ideas():
     for iid, voter in votes:
         by_idea_v.setdefault(iid, []).append(voter)
     return [{"id": i, "author": a, "category": c, "title": t, "body": b,
-             "status": s, "created": cr, "chapter": ch,
+             "status": s, "created": cr, "chapter": ch, "choices": json.loads(cz or "[]"),
              "photos": by_idea_p.get(i, []), "votes": by_idea_v.get(i, [])}
-            for i, a, c, t, b, s, cr, ch in ideas]
+            for i, a, c, t, b, s, cr, ch, cz in ideas]
 
 
 @app.errorhandler(400)
@@ -222,14 +242,17 @@ def add_idea():
         abort(400, description="Pick when it happens.")
     title = (request.form.get("title") or "").strip()[:140]
     body = (request.form.get("body") or "").strip()[:6000]
+    choices = clean_choices(request.form.get("choices")) if category == "event" else []
     files = [f for f in request.files.getlist("photos") if f and f.filename]
+    if category == "event" and not (title or body):
+        abort(400, description="Say what happens first.")
     if not title and not body and not files:
         abort(400, description="Write something or add a pic first.")
     if not title:
         title = body.split("\n")[0][:70] if body else "Pic drop"
-    row = run("INSERT INTO ideas (author, category, title, body, chapter, created) "
-              "VALUES (?,?,?,?,?,?) RETURNING id",
-              (author, category, title, body, chapter, now()), fetch="one")
+    row = run("INSERT INTO ideas (author, category, title, body, chapter, choices, created) "
+              "VALUES (?,?,?,?,?,?,?) RETURNING id",
+              (author, category, title, body, chapter, json.dumps(choices), now()), fetch="one")
     save_photos(row[0], author, files)
     return jsonify(ok=True, id=row[0])
 

@@ -62,6 +62,12 @@
   .tag{display:inline-block;font:400 9px/1.6 var(--pixel);padding:5px 8px;border-radius:6px;background:var(--sky);color:var(--night)}
   .card h3{font:700 19px/1.3 var(--body);margin:10px 0 4px;overflow-wrap:anywhere}
   .card .body{white-space:pre-wrap;overflow-wrap:anywhere}
+  #choices{display:none} #choices.on{display:block}
+  .choice{display:grid;gap:6px;margin-bottom:10px;padding-left:12px;border-left:4px solid var(--pink)}
+  .opts{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .opts li{padding-left:12px;border-left:4px solid var(--pink);overflow-wrap:anywhere}
+  .opts b{display:block}
+  .opts span{color:var(--dim)}
   .meta{color:var(--dim);font-size:14px;margin-top:10px}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
   .seg{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden}
@@ -107,8 +113,13 @@
       </div>
       <label for="title">Name it</label>
       <input type="text" id="title" maxlength="140" autocomplete="off" placeholder="The Great Couch Heist">
-      <label for="body">Details</label>
+      <label for="body" id="body-l">Details</label>
       <textarea id="body" maxlength="6000"></textarea>
+      <div id="choices">
+        <span class="label">What can you do?</span>
+        <div id="choice-list"></div>
+        <button type="button" class="ghost" id="more-choice">Add another choice</button>
+      </div>
       <span class="label">Pics</span>
       <div class="row">
         <button type="button" class="ghost" id="pick">Add pics</button>
@@ -156,6 +167,7 @@ const HINTS = {
   npc: "Someone outside the six of us. Who are they, where do you find them, what do they say?",
   place: "Describe the room or spot. What's in it? What can you click on? Sketches welcome.",
   item: "What is it, where is it hidden, what does it do?",
+  event: "Set the scene. Example: someone shows up to the party uninvited. Who is it, and what are they doing?",
   story: "Something that happens that Friday. True stories welcome. Who's involved and how does it go wrong?",
   feature: "How should the game work? Inventory, minigames, endings...",
   picreq: "Which photo do we need, and who probably has it?",
@@ -194,9 +206,26 @@ $("cats").addEventListener("click", e => {
   const box = $("body"), wasSheet = box.value === SHEET;
   cat = b.dataset.cat; press($("cats"), "cat", cat); box.placeholder = HINTS[cat] || "";
   box.style.minHeight = cat === "character" ? "230px" : "";
+  $("choices").classList.toggle("on", cat === "event");
+  $("body-l").textContent = cat === "event" ? "What happens?" : "Details";
   if (cat === "character" && !box.value.trim()) { box.value = SHEET; if (!$("title").value) $("title").value = me; }
   else if (cat !== "character" && wasSheet) box.value = "";
 });
+function addChoice() {
+  const list = $("choice-list"), n = list.children.length + 1;
+  if (n > 6) return;
+  list.append(el("div", { className: "choice" }, [
+    el("input", { type: "text", id: "do-" + n, maxLength: 200, autocomplete: "off", placeholder: "Choice " + n + ": what you do", "aria-label": "Choice " + n }),
+    el("input", { type: "text", id: "then-" + n, maxLength: 600, autocomplete: "off", placeholder: "What happens next", "aria-label": "Result of choice " + n })
+  ]));
+  $("more-choice").hidden = n >= 6;
+}
+function resetChoices() { $("choice-list").replaceChildren(); addChoice(); addChoice(); addChoice(); }
+function readChoices() {
+  return [...$("choice-list").children].map(r => ({ do: r.children[0].value.trim(), then: r.children[1].value.trim() })).filter(c => c.do);
+}
+$("more-choice").addEventListener("click", addChoice);
+resetChoices();
 $("chaps").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
   chap = b.dataset.ch; press($("chaps"), "ch", chap);
@@ -258,11 +287,12 @@ $("form").addEventListener("submit", async e => {
   if (!title && !body && !picked.length) return say("Write something or add a pic first.", "bad");
   const fd = new FormData();
   fd.append("author", me); fd.append("category", cat); fd.append("title", title); fd.append("body", body); fd.append("chapter", chap);
+  if (cat === "event") fd.append("choices", JSON.stringify(readChoices()));
   picked.forEach((p, i) => fd.append("photos", p.blob, "pic" + i + ".jpg"));
   $("send").disabled = true; say(picked.length ? "Uploading..." : "Sending...", "");
   try {
     await call("/api/ideas", { method: "POST", body: fd });
-    $("title").value = ""; $("body").value = "";
+    $("title").value = ""; $("body").value = ""; resetChoices();
     picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; drawPreview();
     say("Got it. Keep them coming.", "good");
     await load();
@@ -314,6 +344,8 @@ function card(i) {
     ]),
     el("h3", { text: i.title }),
     i.body && i.body !== i.title ? el("p", { className: "body", text: i.body }) : null,
+    i.choices && i.choices.length ? el("ul", { className: "opts" }, i.choices.map(c =>
+      el("li", {}, [el("b", { text: c.do }), c.then ? el("span", { text: c.then }) : null]))) : null,
     i.photos.length ? thumbs : null,
     el("p", { className: "meta", text: i.author + " · " + ago(i.created) + (i.votes.length ? " · in: " + i.votes.join(", ") : "") }),
     el("div", { className: "acts" }, acts)
