@@ -1,0 +1,26 @@
+# Render blueprint: one free web service plus one free Postgres database.
+databases:
+  - name: intake-312-db
+    plan: free
+    region: ohio
+
+services:
+  - type: web
+    name: intake-312
+    runtime: python
+    plan: free
+    region: ohio
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --timeout 90
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: intake-312-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HOUSE_CODE
+        sync: false
+      - key: PLAYERS
+        value: Robby,Steve,Brent,Drew,Rod,Mike

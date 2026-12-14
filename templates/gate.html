@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Friday at 312</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;padding:16px;box-sizing:border-box;color:#f6f1ff;color-scheme:dark;
+    font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;
+    background:#2a1f4f conic-gradient(#33265f 25%,#2a1f4f 0 50%,#33265f 0 75%,#2a1f4f 0) 0 0/48px 48px}
+  form{width:min(100%,360px);background:#14102b;border:4px solid #f6f1ff;border-radius:14px;padding:22px;
+    box-shadow:0 0 0 4px #14102b,0 10px 0 4px rgba(0,0,0,.35);display:grid;gap:14px}
+  h1{font:400 20px/1.5 "Press Start 2P",monospace;margin:0;color:#ffd86b}
+  p{margin:0}
+  label{font-weight:700}
+  input{font:inherit;padding:12px;border-radius:8px;border:3px solid #8f83c9;background:#231b47;color:inherit}
+  input:focus-visible,button:focus-visible{outline:3px solid #ffd86b;outline-offset:2px}
+  button{font:400 13px/1 "Press Start 2P",monospace;padding:15px;border-radius:8px;border:0;background:#ff5d8f;color:#14102b;cursor:pointer}
+  .wrong{color:#ff9db8;font-weight:700}
+</style>
+</head>
+<body>
+<form method="post" action="/enter">
+  <h1>Friday at 312</h1>
+  <p>Residents only. What's the house code?</p>
+  {% if wrong %}<p class="wrong">Nope. Check the group chat and try again.</p>{% endif %}
+  <label for="code">House code</label>
+  <input id="code" name="code" autocomplete="off" autocapitalize="none" autofocus required>
+  <button type="submit">Open the door</button>
+</form>
+</body>
+</html>

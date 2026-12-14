@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Friday at 312</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: one phone-width column of 16-bit RPG dialogue windows on a checkered battle backdrop. */
+  :root{
+    --night:#14102b; --plum:#231b47; --backdrop:#2a1f4f; --check:#33265f;
+    --paper:#f6f1ff; --dim:#b9aee6; --line:#8f83c9;
+    --pink:#ff5d8f; --butter:#ffd86b; --mint:#7be0c3; --sky:#7cc4ff; --cut:#ff8f7a;
+    --pixel:"Press Start 2P",ui-monospace,monospace;
+    --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  body{margin:0;color:var(--paper);font:17px/1.5 var(--body);
+    background:var(--backdrop) conic-gradient(var(--check) 25%,var(--backdrop) 0 50%,var(--check) 0 75%,var(--backdrop) 0) 0 0/48px 48px}
+  main{max-width:640px;margin:0 auto;padding:18px 16px 80px;display:grid;gap:20px}
+  .win{background:var(--night);border:4px solid var(--paper);border-radius:14px;padding:18px;
+    box-shadow:0 0 0 4px var(--night),0 10px 0 4px rgba(0,0,0,.35);min-width:0}
+  h1,h2{font-family:var(--pixel);font-weight:400;margin:0;text-wrap:balance}
+  h1{font-size:22px;line-height:1.5;color:var(--butter)}
+  h2{font-size:13px;line-height:1.7;color:var(--mint);margin-bottom:12px}
+  p{margin:0}
+  .sub{color:var(--dim);margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:700 15px/1 var(--body);padding:11px 13px;border-radius:999px;border:3px solid var(--line);
+    background:var(--plum);color:var(--paper);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--butter);border-color:var(--butter);color:var(--night)}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+  label,.label{display:block;font-weight:700;margin:16px 0 8px}
+  input[type=text],textarea,select{width:100%;font:inherit;color:inherit;background:var(--plum);
+    border:3px solid var(--line);border-radius:10px;padding:12px}
+  textarea{min-height:110px;resize:vertical}
+  ::placeholder{color:#9388c4;opacity:1}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{font:400 12px/1.4 var(--pixel);padding:14px 16px;border-radius:10px;border:0;cursor:pointer;
+    background:var(--pink);color:var(--night)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .ghost{font:700 15px/1 var(--body);padding:11px 13px;border-radius:10px;border:3px solid var(--line);
+    background:transparent;color:var(--paper);cursor:pointer}
+  .note{color:var(--dim);font-size:15px}
+  .msg{margin-top:12px;font-weight:700;min-height:1.5em}
+  .msg.bad{color:var(--cut)} .msg.good{color:var(--mint)}
+  .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:3px solid var(--line);display:block}
+  .thumbs button{padding:0;border:0;background:none;cursor:zoom-in;border-radius:8px}
+  .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .filters select{padding:10px 8px;font-size:15px}
+    #board{display:grid;gap:16px;margin-top:16px}
+  .card{background:var(--plum);border:3px solid var(--line);border-left-width:10px;border-radius:12px;padding:14px;min-width:0}
+  .card[data-status=keep]{border-color:var(--mint)}
+  .card[data-status=maybe]{border-color:var(--butter)}
+  .card[data-status=cut]{border-color:var(--cut);opacity:.6}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag.when{background:var(--butter)}
+  .tag{display:inline-block;font:400 9px/1.6 var(--pixel);padding:5px 8px;border-radius:6px;background:var(--sky);color:var(--night)}
+  .card h3{font:700 19px/1.3 var(--body);margin:10px 0 4px;overflow-wrap:anywhere}
+  .card .body{white-space:pre-wrap;overflow-wrap:anywhere}
+  .meta{color:var(--dim);font-size:14px;margin-top:10px}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .seg{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{font:700 14px/1 var(--body);padding:10px 11px;border:0;background:transparent;color:var(--paper);cursor:pointer}
+  .seg button + button{border-left:3px solid var(--line)}
+  .seg button[aria-pressed=true][data-s=keep]{background:var(--mint);color:var(--night)}
+  .seg button[aria-pressed=true][data-s=maybe]{background:var(--butter);color:var(--night)}
+  .seg button[aria-pressed=true][data-s=cut]{background:var(--cut);color:var(--night)}
+  .vote[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--night)}
+  .empty{color:var(--dim);padding:8px 0}
+  #light{position:fixed;inset:0;background:rgba(10,7,25,.94);display:none;place-items:center;padding:16px;z-index:5}
+  #light.on{display:grid}
+  #light img{max-width:100%;max-height:82vh;border:4px solid var(--paper);border-radius:10px}
+  #light button{position:absolute;top:14px;right:14px}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="win">
+    <h1>Friday at 312</h1>
+    <p class="sub">One Friday in September. Make your character, then drop every scenario, quest, room and incriminating photo. We compile it later.</p>
+  </header>
+
+  <section class="win" aria-labelledby="who-h">
+    <h2 id="who-h">Who are you?</h2>
+    <div class="chips" id="who" role="group" aria-labelledby="who-h">
+      {% for p in players %}<button type="button" class="chip" aria-pressed="false" data-name="{{ p }}">{{ p }}</button>{% endfor %}
+    </div>
+  </section>
+
+  <section class="win" aria-labelledby="new-h">
+    <h2 id="new-h">New idea</h2>
+    <form id="form" novalidate>
+      <span class="label" id="cat-l">What kind?</span>
+      <div class="chips" id="cats" role="group" aria-labelledby="cat-l">
+        {% for key, label in categories.items() %}<button type="button" class="chip" aria-pressed="false" data-cat="{{ key }}">{{ label }}</button>{% endfor %}
+      </div>
+      <span class="label" id="ch-l">When on Friday?</span>
+      <div class="chips" id="chaps" role="group" aria-labelledby="ch-l">
+        {% for key, label in chapters.items() %}<button type="button" class="chip" aria-pressed="{{ 'true' if key == 'any' else 'false' }}" data-ch="{{ key }}">{{ label }}</button>{% endfor %}
+      </div>
+      <label for="title">Name it</label>
+      <input type="text" id="title" maxlength="140" autocomplete="off" placeholder="The Great Couch Heist">
+      <label for="body">Details</label>
+      <textarea id="body" maxlength="6000"></textarea>
+      <span class="label">Pics</span>
+      <div class="row">
+        <button type="button" class="ghost" id="pick">Add pics</button>
+        <span class="note" id="pick-note">Old photos, floor plan sketches, anything.</span>
+      </div>
+      <input type="file" id="files" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-label="Choose pics">
+      <div class="thumbs" id="preview"></div>
+      <div class="row" style="margin-top:18px">
+        <button type="submit" class="btn" id="send">Drop it in</button>
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="win" aria-labelledby="board-h">
+    <h2 id="board-h">The pile <span id="count"></span></h2>
+    <div class="filters">
+      <select id="f-cat" aria-label="Filter by kind"><option value="">All kinds</option>
+        {% for key, label in categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+      <select id="f-ch" aria-label="Filter by time of day"><option value="">All day</option>
+        {% for key, label in chapters.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+      <select id="f-who" aria-label="Filter by person"><option value="">Everyone</option>
+        {% for p in players %}<option>{{ p }}</option>{% endfor %}</select>
+      <select id="f-status" aria-label="Filter by status"><option value="">Any status</option>
+        <option value="new">Unsorted</option><option value="keep">Keep</option>
+        <option value="maybe">Maybe</option><option value="cut">Cut</option></select>
+    </div>
+    <div id="board"><p class="empty">Loading the pile...</p></div>
+  </section>
+</main>
+
+<div id="light" role="dialog" aria-label="Photo">
+  <button type="button" class="ghost" id="light-x">Close</button>
+  <img alt="" id="light-img">
+</div>
+<input type="file" id="more-files" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-label="Add pics to this idea">
+
+<script>
+const CATS = {{ categories|tojson }};
+const CHAPS = {{ chapters|tojson }};
+const SHEET = "Nickname: \nLook (hair, outfit, always carrying): \nCatchphrase: \nSpecial move: \nWeakness: \nSignature item: \nWhere you'd be at 2am: ";
+const HINTS = {
+  quest: "Who gives the quest? What do you have to do? What's the reward?",
+  character: "Fill in your sheet. This is you in the game.",
+  npc: "Someone outside the six of us. Who are they, where do you find them, what do they say?",
+  place: "Describe the room or spot. What's in it? What can you click on? Sketches welcome.",
+  item: "What is it, where is it hidden, what does it do?",
+  story: "Something that happens that Friday. True stories welcome. Who's involved and how does it go wrong?",
+  feature: "How should the game work? Inventory, minigames, endings...",
+  picreq: "Which photo do we need, and who probably has it?",
+  pic: "What are we looking at? Who, when, where?"
+};
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "text") n.textContent = v; else if (k in n && k !== "list") n[k] = v; else n.setAttribute(k, v);
+  }
+  for (const kid of [].concat(kids)) if (kid) n.append(kid);
+  return n;
+};
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+                set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+
+let me = store.get("312-name") || "";
+let cat = "";
+let chap = "any";
+let picked = [];      // {blob, url}
+let ideas = [];
+let lastJSON = "";
+let addTarget = null;
+
+// ----- who + category chips -----
+function press(group, attr, value) {
+  for (const b of group.querySelectorAll(".chip")) b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
+}
+$("who").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  me = b.dataset.name; store.set("312-name", me); press($("who"), "name", me); render(true);
+});
+$("cats").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const box = $("body"), wasSheet = box.value === SHEET;
+  cat = b.dataset.cat; press($("cats"), "cat", cat); box.placeholder = HINTS[cat] || "";
+  box.style.minHeight = cat === "character" ? "230px" : "";
+  if (cat === "character" && !box.value.trim()) { box.value = SHEET; if (!$("title").value) $("title").value = me; }
+  else if (cat !== "character" && wasSheet) box.value = "";
+});
+$("chaps").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  chap = b.dataset.ch; press($("chaps"), "ch", chap);
+});
+if (![...$("who").querySelectorAll(".chip")].some(b => b.dataset.name === me)) me = "";
+press($("who"), "name", me);
+
+// ----- photos: shrink on the phone before upload -----
+async function shrink(file) {
+  if (file.type === "image/gif") return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    return blob || file;
+  } catch { return file; }
+}
+async function prep(fileList) {
+  const out = [];
+  for (const f of [...fileList].slice(0, 8)) out.push(await shrink(f));
+  return out;
+}
+function drawPreview() {
+  const box = $("preview"); box.replaceChildren();
+  picked.forEach((p, i) => {
+    const b = el("button", { type: "button", title: "Remove this pic" }, el("img", { src: p.url, alt: "Pic " + (i + 1) + ", tap to remove" }));
+    b.addEventListener("click", () => { URL.revokeObjectURL(p.url); picked.splice(i, 1); drawPreview(); });
+    box.append(b);
+  });
+  $("pick-note").textContent = picked.length ? picked.length + " added. Tap one to remove it." : "Old photos, floor plan sketches, anything.";
+}
+$("pick").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", async e => {
+  say("Getting pics ready...", "");
+  for (const blob of await prep(e.target.files)) if (picked.length < 8) picked.push({ blob, url: URL.createObjectURL(blob) });
+  e.target.value = ""; say("", ""); drawPreview();
+});
+
+// ----- talking to the server -----
+function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = "msg " + (kind || ""); }
+async function call(path, opts) {
+  const r = await fetch(path, opts);
+  if (r.status === 401) { location.reload(); throw new Error("Enter the house code first."); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Something broke. Try again.");
+  return data;
+}
+const post = (path, body) => call(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!me) return say("Pick your name up top first.", "bad");
+  if (!cat) return say("Pick what kind of idea this is.", "bad");
+  const title = $("title").value.trim(), body = $("body").value === SHEET ? "" : $("body").value.trim();
+  if (cat === "character" && !body) return say("Fill in a few lines of your sheet first.", "bad");
+  if (!title && !body && !picked.length) return say("Write something or add a pic first.", "bad");
+  const fd = new FormData();
+  fd.append("author", me); fd.append("category", cat); fd.append("title", title); fd.append("body", body); fd.append("chapter", chap);
+  picked.forEach((p, i) => fd.append("photos", p.blob, "pic" + i + ".jpg"));
+  $("send").disabled = true; say(picked.length ? "Uploading..." : "Sending...", "");
+  try {
+    await call("/api/ideas", { method: "POST", body: fd });
+    $("title").value = ""; $("body").value = "";
+    picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; drawPreview();
+    say("Got it. Keep them coming.", "good");
+    await load();
+  } catch (err) { say(err.message, "bad"); }
+  $("send").disabled = false;
+});
+
+// ----- the board -----
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 90) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " hr ago";
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function card(i) {
+  const thumbs = el("div", { className: "thumbs" }, i.photos.map(p => {
+    const b = el("button", { type: "button" }, el("img", { src: "/photo/" + p.id, loading: "lazy", alt: "Pic from " + p.author }));
+    b.addEventListener("click", () => { $("light-img").src = "/photo/" + p.id; $("light").classList.add("on"); $("light-x").focus(); });
+    return b;
+  }));
+  const voted = i.votes.includes(me);
+  const vote = el("button", { type: "button", className: "ghost vote", text: "I'm in" + (i.votes.length ? " · " + i.votes.length : ""),
+    title: i.votes.length ? i.votes.join(", ") : "Nobody yet" });
+  vote.setAttribute("aria-pressed", String(voted));
+  vote.addEventListener("click", () => act(() => post("/api/ideas/" + i.id + "/vote", { who: me })));
+  const seg = el("div", { className: "seg", role: "group", "aria-label": "Verdict" }, ["keep", "maybe", "cut"].map(s => {
+    const b = el("button", { type: "button", text: s[0].toUpperCase() + s.slice(1) });
+    b.dataset.s = s; b.setAttribute("aria-pressed", String(i.status === s));
+    b.addEventListener("click", () => act(() => post("/api/ideas/" + i.id + "/status", { who: me, status: i.status === s ? "new" : s })));
+    return b;
+  }));
+  const add = el("button", { type: "button", className: "ghost", text: "Add pic" });
+  add.addEventListener("click", () => { if (!me) return nudge(); addTarget = i.id; $("more-files").click(); });
+  const acts = [vote, seg, add];
+  if (i.author === me) {
+    const del = el("button", { type: "button", className: "ghost", text: "Delete" });
+    del.addEventListener("click", () => {
+      if (del.dataset.sure) return act(() => post("/api/ideas/" + i.id + "/delete", { who: me }));
+      del.dataset.sure = "1"; del.textContent = "Tap again to delete";
+      setTimeout(() => { delete del.dataset.sure; del.textContent = "Delete"; }, 4000);
+    });
+    acts.push(del);
+  }
+  const c = el("article", { className: "card" }, [
+    el("div", { className: "tags" }, [
+      el("span", { className: "tag", text: CATS[i.category] || i.category }),
+      i.chapter && i.chapter !== "any" ? el("span", { className: "tag when", text: CHAPS[i.chapter] || i.chapter }) : null
+    ]),
+    el("h3", { text: i.title }),
+    i.body && i.body !== i.title ? el("p", { className: "body", text: i.body }) : null,
+    i.photos.length ? thumbs : null,
+    el("p", { className: "meta", text: i.author + " · " + ago(i.created) + (i.votes.length ? " · in: " + i.votes.join(", ") : "") }),
+    el("div", { className: "acts" }, acts)
+  ]);
+  c.dataset.status = i.status;
+  return c;
+}
+function nudge() { $("who-h").scrollIntoView({ behavior: "smooth", block: "center" }); say("Pick your name up top first.", "bad"); }
+async function act(fn) {
+  if (!me) return nudge();
+  try { await fn(); await load(); } catch (err) { say(err.message, "bad"); }
+}
+function render() {
+  const fc = $("f-cat").value, fw = $("f-who").value, fs = $("f-status").value, fh = $("f-ch").value;
+  const shown = ideas.filter(i => (!fc || i.category === fc) && (!fh || i.chapter === fh) && (!fw || i.author === fw) && (!fs || i.status === fs));
+  $("count").textContent = "(" + (shown.length === ideas.length ? ideas.length : shown.length + " of " + ideas.length) + ")";
+  const board = $("board");
+  if (!ideas.length) return board.replaceChildren(el("p", { className: "empty", text: "Nothing here yet. Be the first to drop one." }));
+  if (!shown.length) return board.replaceChildren(el("p", { className: "empty", text: "Nothing matches those filters." }));
+  board.replaceChildren(...shown.map(card));
+}
+async function load() {
+  try {
+    const data = await call("/api/ideas");
+    const json = JSON.stringify(data.ideas);
+    if (json !== lastJSON) { lastJSON = json; ideas = data.ideas; render(); }
+  } catch (err) {
+    if (!ideas.length) $("board").replaceChildren(el("p", { className: "empty", text: "Can't reach the pile right now. It'll retry in a few seconds." }));
+  }
+}
+for (const id of ["f-cat", "f-ch", "f-who", "f-status"]) $(id).addEventListener("change", render);
+$("more-files").addEventListener("change", async e => {
+  const blobs = await prep(e.target.files); e.target.value = "";
+  if (!blobs.length || !addTarget) return;
+  const fd = new FormData(); fd.append("author", me);
+  blobs.forEach((b, i) => fd.append("photos", b, "pic" + i + ".jpg"));
+  const id = addTarget; addTarget = null;
+  await act(() => call("/api/ideas/" + id + "/photos", { method: "POST", body: fd }));
+});
+function closeLight() { $("light").classList.remove("on"); $("light-img").removeAttribute("src"); }
+$("light-x").addEventListener("click", closeLight);
+$("light").addEventListener("click", e => { if (e.target === $("light")) closeLight(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLight(); });
+
+load();
+setInterval(() => { if (!document.hidden) load(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
