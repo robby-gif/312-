@@ -68,6 +68,10 @@
   .opts li{padding-left:12px;border-left:4px solid var(--pink);overflow-wrap:anywhere}
   .opts b{display:block}
   .opts span{color:var(--dim)}
+  #example{display:none;margin-top:12px} #example.on{display:block}
+  #ex-box{display:none;margin-top:10px;padding:12px;border:3px dashed var(--line);border-radius:10px;background:var(--plum)}
+  #ex-box.on{display:block}
+  #ex-box b{color:var(--butter)}
   .meta{color:var(--dim);font-size:14px;margin-top:10px}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
   .seg{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden}
@@ -106,6 +110,10 @@
       <span class="label" id="cat-l">What kind?</span>
       <div class="chips" id="cats" role="group" aria-labelledby="cat-l">
         {% for key, label in categories.items() %}<button type="button" class="chip" aria-pressed="false" data-cat="{{ key }}">{{ label }}</button>{% endfor %}
+      </div>
+      <div id="example">
+        <button type="button" class="ghost" id="ex-btn" aria-expanded="false" aria-controls="ex-box">Show an example</button>
+        <div id="ex-box"><p><b id="ex-tip"></b></p><p id="ex-text" style="margin-top:6px"></p><p class="note" style="margin-top:6px">Made-up example. Yours should be real.</p></div>
       </div>
       <span class="label" id="ch-l">When on Friday?</span>
       <div class="chips" id="chaps" role="group" aria-labelledby="ch-l">
@@ -173,6 +181,8 @@ const HINTS = {
   picreq: "Which photo do we need, and who probably has it?",
   pic: "What are we looking at? Who, when, where?"
 };
+const EXAMPLES = {"character": "Nickname: Sarge. Always in a cutoff hoodie carrying a Gatorade. Special move: can talk anyone into anything. Weakness: can't say no to a dare. At 2am: on the roof.", "story": "Party prep: the keg is ordered but nobody has cash. You have until 5pm to scrape together $80 from the couch, the swear jar, and the guy who owes you.", "event": "A cop knocks at midnight. Choices: turn the music down (party mood drops), send the smoothest talker (works only if he's still upright), or kill the lights and hide (lose 20 minutes).", "quest": "The neighbor's cat is stuck in your basement. Return it before the party and she won't call in a noise complaint later.", "npc": "The landlord. Shows up at the worst time, can be distracted by asking about his boat.", "place": "Kitchen: fridge (opens, mostly condiments), the sticky drawer (needs a butter knife), a window that looks onto the porch.", "item": "The orange extension cord. Found in the basement. Needed to power the speakers on the porch, also works as a rope.", "feature": "A house reputation meter that goes up or down with every choice and decides which morning-after ending you get.", "picreq": "Need the photo of the living room with the stolen road sign. Whoever had the digital camera junior year probably has it.", "pic": "Front porch, fall of senior year. Use this as the reference for the porch scene."};
+const TIPS = {"character": "Give us a move and a weakness the game can use.", "story": "Give it a goal and a deadline.", "event": "Every choice should change something later.", "quest": "Say what you get for finishing it.", "npc": "Say where they show up and how to get past them.", "place": "List three to five things you can click.", "item": "Say where it's found and what it unlocks.", "feature": "Say how it changes the ending.", "picreq": "Say who probably has it.", "pic": "Say which scene it's a reference for."};
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => {
   const n = document.createElement(tag);
@@ -207,6 +217,7 @@ $("cats").addEventListener("click", e => {
   cat = b.dataset.cat; press($("cats"), "cat", cat); box.placeholder = HINTS[cat] || "";
   box.style.minHeight = cat === "character" ? "230px" : "";
   $("choices").classList.toggle("on", cat === "event");
+  $("example").classList.add("on"); $("ex-tip").textContent = TIPS[cat] || ""; $("ex-text").textContent = EXAMPLES[cat] || "";
   $("body-l").textContent = cat === "event" ? "What happens?" : "Details";
   if (cat === "character" && !box.value.trim()) { box.value = SHEET; if (!$("title").value) $("title").value = me; }
   else if (cat !== "character" && wasSheet) box.value = "";
@@ -225,6 +236,10 @@ function readChoices() {
   return [...$("choice-list").children].map(r => ({ do: r.children[0].value.trim(), then: r.children[1].value.trim() })).filter(c => c.do);
 }
 $("more-choice").addEventListener("click", addChoice);
+$("ex-btn").addEventListener("click", () => {
+  const on = $("ex-box").classList.toggle("on");
+  $("ex-btn").textContent = on ? "Hide the example" : "Show an example"; $("ex-btn").setAttribute("aria-expanded", String(on));
+});
 resetChoices();
 $("chaps").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
