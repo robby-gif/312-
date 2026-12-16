@@ -79,6 +79,9 @@
   #wanted{display:grid;gap:8px}
   .want{display:grid;gap:8px;justify-items:start;text-align:left;font:inherit;color:var(--paper);background:var(--plum);border:3px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
   .want:hover{border-color:var(--butter)}
+  .card.editing{display:grid;gap:10px;border-color:var(--pink)}
+  .card.editing label{margin:0}
+  .card.editing .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .meta{color:var(--dim);font-size:14px;margin-top:10px}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
   .seg{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden}
@@ -171,7 +174,7 @@
         {% for p in players %}<option>{{ p }}</option>{% endfor %}</select>
       <select id="f-status" aria-label="Filter by status"><option value="">Any status</option>
         <option value="new">Unsorted</option><option value="keep">Keep</option>
-        <option value="maybe">Maybe</option><option value="cut">Cut</option></select>
+        <option value="maybe">Maybe</option></select>
     </div>
     <div id="board"><p class="empty">Loading the pile...</p></div>
   </section>
@@ -220,6 +223,7 @@ let picked = [];      // {blob, url}
 let ideas = [];
 let lastJSON = "";
 let addTarget = null;
+let editingId = null;   // while someone is editing a card, hold off redrawing the pile
 
 // ----- who + category chips -----
 function press(group, attr, value) {
@@ -359,7 +363,7 @@ function card(i) {
     title: i.votes.length ? i.votes.join(", ") : "Nobody yet" });
   vote.setAttribute("aria-pressed", String(voted));
   vote.addEventListener("click", () => act(() => post("/api/ideas/" + i.id + "/vote", { who: me })));
-  const seg = el("div", { className: "seg", role: "group", "aria-label": "Verdict" }, ["keep", "maybe", "cut"].map(s => {
+  const seg = el("div", { className: "seg", role: "group", "aria-label": "Verdict" }, ["keep", "maybe"].map(s => {
     const b = el("button", { type: "button", text: s[0].toUpperCase() + s.slice(1) });
     b.dataset.s = s; b.setAttribute("aria-pressed", String(i.status === s));
     b.addEventListener("click", () => act(() => post("/api/ideas/" + i.id + "/status", { who: me, status: i.status === s ? "new" : s })));
@@ -367,7 +371,9 @@ function card(i) {
   }));
   const add = el("button", { type: "button", className: "ghost", text: "Add pic" });
   add.addEventListener("click", () => { if (!me) return nudge(); addTarget = i.id; $("more-files").click(); });
-  const acts = [vote, seg, add];
+  const edit = el("button", { type: "button", className: "ghost", text: "Edit" });
+  edit.addEventListener("click", () => { if (!me) return nudge(); editingId = i.id; c.replaceWith(editor(i)); });
+  const acts = [vote, seg, add, edit];
   if (i.author === me) {
     const del = el("button", { type: "button", className: "ghost", text: "Delete" });
     del.addEventListener("click", () => {
@@ -387,11 +393,48 @@ function card(i) {
     i.choices && i.choices.length ? el("ul", { className: "opts" }, i.choices.map(c =>
       el("li", {}, [el("b", { text: c.do }), c.then ? el("span", { text: c.then }) : null]))) : null,
     i.photos.length ? thumbs : null,
-    el("p", { className: "meta", text: i.author + " · " + ago(i.created) + (i.votes.length ? " · in: " + i.votes.join(", ") : "") }),
+    el("p", { className: "meta", text: i.author + " · " + ago(i.created) + (i.edited_by ? " · edited by " + i.edited_by : "") + (i.votes.length ? " · in: " + i.votes.join(", ") : "") }),
     el("div", { className: "acts" }, acts)
   ]);
   c.dataset.status = i.status;
   return c;
+}
+function editor(i) {
+  const pick = (map, val, label) => {
+    const s = el("select", { "aria-label": label });
+    for (const [k, v] of Object.entries(map)) s.append(el("option", { value: k, text: v }));
+    s.value = val in map ? val : Object.keys(map)[0]; return s;
+  };
+  const kind = pick(CATS, i.category, "Kind"), when = pick(CHAPS, i.chapter || "any", "When on Friday");
+  const title = el("input", { type: "text", maxLength: 140, value: i.title, "aria-label": "Name" });
+  const body = el("textarea", { maxLength: 6000, "aria-label": "Details" }); body.value = i.body || "";
+  const rows = el("div"), more = el("button", { type: "button", className: "ghost", text: "Add another choice" });
+  const row = (c = {}) => {
+    if (rows.children.length >= 6) return;
+    rows.append(el("div", { className: "choice" }, [
+      el("input", { type: "text", maxLength: 200, value: c.do || "", placeholder: "What you do", "aria-label": "Choice" }),
+      el("input", { type: "text", maxLength: 600, value: c.then || "", placeholder: "What happens next (optional)", "aria-label": "Result" })]));
+  };
+  (i.choices || []).forEach(row); row();
+  more.addEventListener("click", () => row());
+  const choiceBox = el("div", {}, [el("span", { className: "label", text: "Choices" }), rows, more]);
+  const sync = () => { choiceBox.hidden = kind.value !== "event"; }; kind.addEventListener("change", sync); sync();
+  const note = el("p", { className: "msg bad", role: "status" });
+  const save = el("button", { type: "button", className: "btn", text: "Save" });
+  const cancel = el("button", { type: "button", className: "ghost", text: "Cancel" });
+  const done = () => { editingId = null; lastJSON = ""; return load(); };
+  cancel.addEventListener("click", () => { editingId = null; render(); });
+  save.addEventListener("click", async () => {
+    save.disabled = true; note.textContent = "";
+    try {
+      await post("/api/ideas/" + i.id + "/edit", { who: me, category: kind.value, chapter: when.value, title: title.value, body: body.value,
+        choices: [...rows.children].map(r => ({ do: r.children[0].value.trim(), then: r.children[1].value.trim() })).filter(c => c.do) });
+      await done();
+    } catch (err) { note.textContent = err.message; save.disabled = false; }
+  });
+  return el("article", { className: "card editing" }, [
+    el("div", { className: "pair" }, [kind, when]), title, body, choiceBox,
+    el("div", { className: "row" }, [save, cancel]), note]);
 }
 function nudge() { $("who-h").scrollIntoView({ behavior: "smooth", block: "center" }); say("Pick your name up top first.", "bad"); }
 async function act(fn) {
@@ -411,12 +454,12 @@ async function load() {
   try {
     const data = await call("/api/ideas");
     const json = JSON.stringify(data.ideas);
-    if (json !== lastJSON) { lastJSON = json; ideas = data.ideas; render(); }
+    if (json !== lastJSON) { ideas = data.ideas; if (editingId === null) { lastJSON = json; render(); } }
   } catch (err) {
     if (!ideas.length) $("board").replaceChildren(el("p", { className: "empty", text: "Can't reach the pile right now. It'll retry in a few seconds." }));
   }
 }
-for (const id of ["f-cat", "f-ch", "f-who", "f-status"]) $(id).addEventListener("change", render);
+for (const id of ["f-cat", "f-ch", "f-who", "f-status"]) $(id).addEventListener("change", () => { editingId = null; render(); });
 $("more-files").addEventListener("change", async e => {
   const blobs = await prep(e.target.files); e.target.value = "";
   if (!blobs.length || !addTarget) return;

@@ -106,6 +106,11 @@ def init_db():
     run(f"""CREATE TABLE IF NOT EXISTS photos (
         id {pk}, idea_id INTEGER NOT NULL, author TEXT NOT NULL,
         mime TEXT NOT NULL, data {blob} NOT NULL, created TEXT NOT NULL)""")
+    for col in ("edited_by", "edited"):                 # added after launch
+        try:
+            run(f"ALTER TABLE ideas ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
+        except Exception:
+            pass                                         # column already there
     run("""CREATE TABLE IF NOT EXISTS votes (
         idea_id INTEGER NOT NULL, voter TEXT NOT NULL,
         PRIMARY KEY (idea_id, voter))""")
@@ -205,7 +210,7 @@ def save_photos(idea_id, author, files):
 
 
 def all_ideas():
-    ideas = run("SELECT id, author, category, title, body, status, created, chapter, choices "
+    ideas = run("SELECT id, author, category, title, body, status, created, chapter, choices, edited_by "
                 "FROM ideas ORDER BY id DESC", fetch="all")
     photos = run("SELECT id, idea_id, author FROM photos ORDER BY id", fetch="all")
     votes = run("SELECT idea_id, voter FROM votes ORDER BY voter", fetch="all")
@@ -215,9 +220,9 @@ def all_ideas():
     for iid, voter in votes:
         by_idea_v.setdefault(iid, []).append(voter)
     return [{"id": i, "author": a, "category": c, "title": t, "body": b,
-             "status": s, "created": cr, "chapter": ch, "choices": json.loads(cz or "[]"),
+             "status": s, "created": cr, "chapter": ch, "choices": json.loads(cz or "[]"), "edited_by": eb,
              "photos": by_idea_p.get(i, []), "votes": by_idea_v.get(i, [])}
-            for i, a, c, t, b, s, cr, ch, cz in ideas]
+            for i, a, c, t, b, s, cr, ch, cz, eb in ideas]
 
 
 @app.errorhandler(400)
@@ -297,6 +302,30 @@ def add_photos(idea_id):
     files = [f for f in request.files.getlist("photos") if f and f.filename]
     if not save_photos(idea_id, author, files):
         abort(400, description="No pics came through. Try again.")
+    return jsonify(ok=True)
+
+
+@app.post("/api/ideas/<int:idea_id>/edit")
+def edit_idea(idea_id):
+    """Anyone in the house can fix up any idea. We note who touched it last."""
+    idea_or_404(idea_id)
+    data = request.get_json(silent=True) or {}
+    who = player(data.get("who"))
+    category, chapter = data.get("category"), data.get("chapter") or "any"
+    if category not in CATEGORIES:
+        abort(400, description="Pick a category.")
+    if chapter not in CHAPTERS:
+        abort(400, description="Pick when it happens.")
+    title = str(data.get("title") or "").strip()[:140]
+    body = str(data.get("body") or "").strip()[:6000]
+    if not title and not body:
+        abort(400, description="It needs a name or some details.")
+    if not title:
+        title = body.split("\n")[0][:70]
+    choices = clean_choices(json.dumps(data.get("choices") or [])) if category == "event" else []
+    run("UPDATE ideas SET category = ?, chapter = ?, title = ?, body = ?, choices = ?, "
+        "edited_by = ?, edited = ? WHERE id = ?",
+        (category, chapter, title, body, json.dumps(choices), who, now(), idea_id))
     return jsonify(ok=True)
 
 
