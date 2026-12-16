@@ -76,6 +76,9 @@
   #ex-box b{color:var(--butter)}
   .easy{background:var(--plum);border-left:6px solid var(--mint);border-radius:8px;padding:12px;margin-bottom:4px}
   .easy b{color:var(--mint)}
+  #wanted{display:grid;gap:8px}
+  .want{display:grid;gap:8px;justify-items:start;text-align:left;font:inherit;color:var(--paper);background:var(--plum);border:3px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+  .want:hover{border-color:var(--butter)}
   .meta{color:var(--dim);font-size:14px;margin-top:10px}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
   .seg{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden}
@@ -107,6 +110,14 @@
     <h2 id="who-h">Who are you?</h2>
     <div class="chips" id="who" role="group" aria-labelledby="who-h">
       {% for p in players %}<button type="button" class="chip" aria-pressed="false" data-name="{{ p }}">{{ p }}</button>{% endfor %}
+    </div>
+  </section>
+
+  <section class="win" aria-labelledby="want-h">
+    <h2 id="want-h">Most wanted</h2>
+    <p class="note" style="margin-bottom:12px">What the game needs next. Tap one to answer it.</p>
+    <div id="wanted">
+      {% for who, ask, cat, title in wanted %}<button type="button" class="want" data-cat="{{ cat }}" data-title="{{ title }}"><span class="tag when">{{ who }}</span><span>{{ ask }}</span></button>{% endfor %}
     </div>
   </section>
 
@@ -242,6 +253,13 @@ function resetChoices() { $("choice-list").replaceChildren(); addChoice(); addCh
 function readChoices() {
   return [...$("choice-list").children].map(r => ({ do: r.children[0].value.trim(), then: r.children[1].value.trim() })).filter(c => c.do);
 }
+$("wanted").addEventListener("click", e => {
+  const w = e.target.closest(".want"); if (!w) return;
+  $("cats").querySelector('[data-cat="' + w.dataset.cat + '"]').click();
+  if (w.dataset.title) $("title").value = w.dataset.title;
+  $("new-h").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!me) say("Pick your name up top first.", "bad"); else say("", "");
+});
 $("more-choice").addEventListener("click", addChoice);
 $("ex-btn").addEventListener("click", () => {
   const on = $("ex-box").classList.toggle("on");

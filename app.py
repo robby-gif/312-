@@ -39,6 +39,17 @@ CHAPTERS = {
     "morning": "Morning after",
     "any": "Anytime",
 }
+# What the game needs most right now. Edit this list as things come in.
+# (who it's for, the ask, category to open, title to prefill)
+WANTED = [
+    ("Anyone", "A wide photo of the kitchen, any year. Bad photos are fine.", "pic", "Kitchen photo"),
+    ("Anyone", "A group photo with Mike in it, and one Mike took.", "pic", "Group photo"),
+    ("Anyone", "A floor plan of the house. A sketch on a napkin works.", "place", "Floor plan"),
+    ("Anyone", "Photos that could go on the fridge, with one line about each.", "pic", "Fridge photo"),
+    ("Steve, Brent, Drew", "Make your character and add a photo of yourself from back then.", "character", ""),
+    ("Mike", "What did you actually say when someone touched your camera?", "story", "Mike's camera line"),
+    ("Anyone", "Who were the Gams? One sentence.", "npc", "The Gams"),
+]
 STATUSES = ("new", "keep", "maybe", "cut")
 MAX_PHOTO_BYTES = 6 * 1024 * 1024
 MAX_PHOTOS_PER_POST = 8
@@ -223,7 +234,7 @@ def api_error(e):
 @app.get("/")
 def home():
     return render_template("index.html", players=PLAYERS, categories=CATEGORIES,
-                           chapters=CHAPTERS)
+                           chapters=CHAPTERS, wanted=WANTED)
 
 
 GAME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game")
