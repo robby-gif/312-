@@ -74,6 +74,8 @@
   #ex-box{display:none;margin-top:10px;padding:12px;border:3px dashed var(--line);border-radius:10px;background:var(--plum)}
   #ex-box.on{display:block}
   #ex-box b{color:var(--butter)}
+  .easy{background:var(--plum);border-left:6px solid var(--mint);border-radius:8px;padding:12px;margin-bottom:4px}
+  .easy b{color:var(--mint)}
   .meta{color:var(--dim);font-size:14px;margin-top:10px}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
   .seg{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden}
@@ -110,6 +112,7 @@
 
   <section class="win" aria-labelledby="new-h">
     <h2 id="new-h">New idea</h2>
+    <p class="easy"><b>No gaming knowledge needed.</b> Tell it like you'd text it: what happened, who was there, how it ended. Not sure which kind? Pick Story. Skip anything you don't know. Points, HP and game rules get added later by us, not you.</p>
     <form id="form" novalidate>
       <span class="label" id="cat-l">What kind?</span>
       <div class="chips" id="cats" role="group" aria-labelledby="cat-l">
@@ -128,7 +131,7 @@
       <label for="body" id="body-l">Details</label>
       <textarea id="body" maxlength="6000"></textarea>
       <div id="choices">
-        <span class="label">What can you do?</span>
+        <span class="label">What can you do? <span class="note">(optional, plain words are fine)</span></span>
         <div id="choice-list"></div>
         <button type="button" class="ghost" id="more-choice">Add another choice</button>
       </div>
@@ -180,13 +183,13 @@ const HINTS = {
   place: "Describe the room or spot. What's in it? What can you click on? Sketches welcome.",
   item: "What is it, where is it hidden, what does it do?",
   event: "Set the scene. Example: someone shows up to the party uninvited. Who is it, and what are they doing?",
-  story: "Something that happens that Friday. True stories welcome. Who's involved and how does it go wrong?",
+  story: "Tell it like you'd text it. What happened, who was there, how did it end? Any real story from the house works.",
   feature: "How should the game work? Inventory, minigames, endings...",
   picreq: "Which photo do we need, and who probably has it?",
   pic: "What are we looking at? Who, when, where?"
 };
-const EXAMPLES = {"character": "Nickname: Sarge. Always in a cutoff hoodie carrying a Gatorade. Special move: can talk anyone into anything. Weakness: can't say no to a dare. At 2am: on the roof.", "story": "Party prep: the keg is ordered but nobody has cash. You have until 5pm to scrape together $80 from the couch, the swear jar, and the guy who owes you.", "event": "A cop knocks at midnight. Choices: turn the music down (party mood drops), send the smoothest talker (works only if he's still upright), or kill the lights and hide (lose 20 minutes).", "quest": "The neighbor's cat is stuck in your basement. Return it before the party and she won't call in a noise complaint later.", "npc": "The landlord. Shows up at the worst time, can be distracted by asking about his boat.", "place": "Kitchen: fridge (opens, mostly condiments), the sticky drawer (needs a butter knife), a window that looks onto the porch.", "item": "The orange extension cord. Found in the basement. Needed to power the speakers on the porch, also works as a rope.", "feature": "A house reputation meter that goes up or down with every choice and decides which morning-after ending you get.", "picreq": "Need the photo of the living room with the stolen road sign. Whoever had the digital camera junior year probably has it.", "pic": "Front porch, fall of senior year. Use this as the reference for the porch scene."};
-const TIPS = {"character": "Give us a move and a weakness the game can use.", "story": "Give it a goal and a deadline.", "event": "Every choice should change something later.", "quest": "Say what you get for finishing it.", "npc": "Say where they show up and how to get past them.", "place": "List three to five things you can click.", "item": "Say where it's found and what it unlocks.", "feature": "Say how it changes the ending.", "picreq": "Say who probably has it.", "pic": "Say which scene it's a reference for."};
+const EXAMPLES = {"character": "Nickname: Sarge. Always in a cutoff hoodie carrying a Gatorade. Special move: can talk anyone into anything. Weakness: can't say no to a dare. At 2am: on the roof.", "story": "Two hours before the party we realized nobody had paid for the keg. We dug through the couch, raided the swear jar and called the one guy who owed everybody money. Got it with ten minutes to spare.", "event": "A cop knocks at midnight. You could turn the music down, send the smoothest talker to the door, or kill the lights and hide. Say what you think would happen with each.", "quest": "The neighbor's cat is stuck in your basement. Return it before the party and she won't call in a noise complaint later.", "npc": "The landlord. Shows up at the worst time, can be distracted by asking about his boat.", "place": "Kitchen: fridge (opens, mostly condiments), the sticky drawer (needs a butter knife), a window that looks onto the porch.", "item": "The orange extension cord. Found in the basement. Needed to power the speakers on the porch, also works as a rope.", "feature": "A house reputation meter that goes up or down with every choice and decides which morning-after ending you get.", "picreq": "Need the photo of the living room with the stolen road sign. Whoever had the digital camera junior year probably has it.", "pic": "Front porch, fall of senior year. Use this as the reference for the porch scene."};
+const TIPS = {"character": "Give us a move and a weakness the game can use.", "story": "Just tell it. We turn it into a scene.", "event": "A moment where you had to pick. Plain words, no points needed.", "quest": "Say what you get for finishing it.", "npc": "Say where they show up and how to get past them.", "place": "List three to five things you can click.", "item": "Say where it's found and what it unlocks.", "feature": "Optional, for the gamers in the group.", "picreq": "Say who probably has it.", "pic": "Say which scene it's a reference for."};
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => {
   const n = document.createElement(tag);
@@ -231,7 +234,7 @@ function addChoice() {
   if (n > 6) return;
   list.append(el("div", { className: "choice" }, [
     el("input", { type: "text", id: "do-" + n, maxLength: 200, autocomplete: "off", placeholder: "Choice " + n + ": what you do", "aria-label": "Choice " + n }),
-    el("input", { type: "text", id: "then-" + n, maxLength: 600, autocomplete: "off", placeholder: "What happens next", "aria-label": "Result of choice " + n })
+    el("input", { type: "text", id: "then-" + n, maxLength: 600, autocomplete: "off", placeholder: "What happens next (optional)", "aria-label": "Result of choice " + n })
   ]));
   $("more-choice").hidden = n >= 6;
 }

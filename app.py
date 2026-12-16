@@ -18,8 +18,8 @@ PLAYERS = [p.strip() for p in os.environ.get(
     "PLAYERS", "Robby,Steve,Brent,Drew,Rod,Mike").split(",") if p.strip()]
 
 CATEGORIES = {
+    "story": "Story",
     "character": "My character",
-    "story": "Scenario",
     "event": "Event",
     "quest": "Side quest",
     "npc": "Other character",
