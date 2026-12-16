@@ -10,7 +10,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from flask import (Flask, Response, abort, jsonify, redirect, render_template,
-                   request, session, url_for)
+                   request, send_from_directory, session, url_for)
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 HOUSE_CODE = os.environ.get("HOUSE_CODE", "").strip()
@@ -115,7 +115,7 @@ def authed():
 
 @app.before_request
 def gate():
-    if request.endpoint in ("enter", "health", "static") or authed():
+    if request.endpoint in ("enter", "health") or authed():
         return None
     if request.path.startswith("/api/") or request.path.startswith("/photo/"):
         return jsonify(error="Enter the house code first."), 401
@@ -224,6 +224,21 @@ def api_error(e):
 def home():
     return render_template("index.html", players=PLAYERS, categories=CATEGORIES,
                            chapters=CHAPTERS)
+
+
+GAME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game")
+
+
+@app.get("/play")
+def play_redirect():
+    return redirect("/play/")
+
+
+@app.get("/play/")
+@app.get("/play/<path:name>")
+def play(name="index.html"):
+    """The point-and-click game. Lives in game/, separate from the board, same house code."""
+    return send_from_directory(GAME_DIR, name)
 
 
 @app.get("/api/ideas")

@@ -23,6 +23,8 @@
   main{max-width:640px;margin:0 auto;padding:18px 16px 80px;display:grid;gap:20px}
   .win{background:var(--night);border:4px solid var(--paper);border-radius:14px;padding:18px;
     box-shadow:0 0 0 4px var(--night),0 10px 0 4px rgba(0,0,0,.35);min-width:0}
+  .house{display:block;width:100%;height:auto;image-rendering:pixelated;border:4px solid var(--paper);border-radius:8px;margin-bottom:16px}
+  .play{display:inline-block;font:400 12px/1.4 var(--pixel);padding:13px 15px;border-radius:10px;background:var(--mint);color:var(--night);text-decoration:none}
   h1,h2{font-family:var(--pixel);font-weight:400;margin:0;text-wrap:balance}
   h1{font-size:22px;line-height:1.5;color:var(--butter)}
   h2{font-size:13px;line-height:1.7;color:var(--mint);margin-bottom:12px}
@@ -93,8 +95,10 @@
 <body>
 <main>
   <header class="win">
+    <img class="house" src="/static/house-312.png" width="288" height="216" alt="312: a two-story white house with dark shutters and a brick chimney">
     <h1>Friday at 312</h1>
     <p class="sub">One Friday in September. Make your character, then drop every scenario, quest, room and incriminating photo. We compile it later.</p>
+    <p style="margin-top:14px"><a class="play" href="/play/">Play the kitchen test</a></p>
   </header>
 
   <section class="win" aria-labelledby="who-h">
